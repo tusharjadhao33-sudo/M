@@ -1,0 +1,151 @@
+<script>
+const messages = document.getElementById("messages");
+
+/* MEMORY */
+let knowledge = JSON.parse(localStorage.getItem("brain")) || {};
+let learningMode = false;
+let lastQuestion = "";
+let userName = localStorage.getItem("name") || "";
+
+/* SHOW MESSAGE */
+function addMessage(text, type) {
+  const div = document.createElement("div");
+  div.className = "msg " + type;
+  div.innerText = text;
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+/* SMART MATH SOLVER */
+function solveMath(exp) {
+  try {
+    let result = Function("return " + exp)();
+    return "🧮 Answer: " + result;
+  } catch {
+    return null;
+  }
+}
+
+/* INTENT DETECTION */
+function detectIntent(text) {
+  if (/hi|hello|hey/.test(text)) return "greet";
+  if (text.includes("name")) return "name";
+  if (text.includes("time")) return "time";
+  if (text.includes("date")) return "date";
+  if (text.includes("love")) return "love";
+  if (text.includes("sad")) return "sad";
+  if (text.includes("motivation")) return "motivation";
+  if (text.includes("study")) return "study";
+  if (text.includes("html") || text.includes("css") || text.includes("javascript")) return "code";
+  if (/^[0-9+\-*/(). ]+$/.test(text)) return "math";
+  return "unknown";
+}
+
+/* SMART REPLIES */
+function generateReply(input) {
+  let text = input.toLowerCase().trim();
+
+  /* LEARNING MODE */
+  if (learningMode) {
+    knowledge[lastQuestion] = input;
+    localStorage.setItem("brain", JSON.stringify(knowledge));
+    learningMode = false;
+    return "🔥 Learned! I’m getting smarter 😎";
+  }
+
+  /* KNOWN */
+  if (knowledge[text]) return knowledge[text] + " 😏";
+
+  /* SAVE NAME */
+  if (text.includes("my name is")) {
+    userName = text.split("is")[1]?.trim();
+    localStorage.setItem("name", userName);
+    return "Nice to meet you " + userName + " 😎";
+  }
+
+  /* INTENT */
+  let intent = detectIntent(text);
+
+  switch(intent) {
+    case "greet":
+      return "Hey " + (userName || "buddy") + " ⚡";
+
+    case "time":
+      return "⏰ " + new Date().toLocaleTimeString();
+
+    case "date":
+      return "📅 " + new Date().toDateString();
+
+    case "love":
+      return "Love is powerful ❤️ but handle with care 😏";
+
+    case "sad":
+      return "Tough times don’t last 💪 you will rise again.";
+
+    case "motivation":
+      return "Discipline > Motivation 🔥";
+
+    case "study":
+      return "Focus 25 mins + break 5 mins ⏳";
+
+    case "math":
+      return solveMath(text) || "Math error 😵";
+
+    case "code":
+      if (text.includes("html"))
+        return "<html><body>Hello World</body></html>";
+      if (text.includes("css"))
+        return "body { background: black; color:white; }";
+      if (text.includes("javascript"))
+        return "console.log('Hello World');";
+      return "Tell me which language? 🤔";
+
+    case "name":
+      return userName ? "You're " + userName + " 😎" : "Tell me your name first!";
+
+    default:
+      /* SMART FALLBACK */
+      const smartReplies = [
+        "Hmm 🤔 interesting... explain more",
+        "I understand, but can you be more specific?",
+        "That’s a deep question 😏",
+        "I'm thinking... try asking differently",
+        "You just triggered my brain 🧠⚡"
+      ];
+
+      /* START LEARNING */
+      learningMode = true;
+      lastQuestion = text;
+
+      return smartReplies[Math.floor(Math.random()*smartReplies.length)] + "\n\n👉 Teach me the answer!";
+  }
+}
+
+/* SEND */
+function sendMessage() {
+  const input = document.getElementById("userInput");
+  const text = input.value.trim();
+  if (!text) return;
+
+  addMessage(text, "user");
+
+  setTimeout(() => {
+    addMessage(generateReply(text), "bot");
+  }, 300);
+
+  input.value = "";
+}
+
+/* VOICE */
+function startVoice() {
+  const rec = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+  rec.lang = "en-IN";
+
+  rec.onresult = function(e) {
+    document.getElementById("userInput").value = e.results[0][0].transcript;
+    sendMessage();
+  };
+
+  rec.start();
+}
+</script>
